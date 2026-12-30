@@ -301,6 +301,40 @@ describe('Booking API', () => {
     assert.equal(rebookRes.status, 201);
   });
 
+  it('excludes cancelled bookings from room bookedSlots in GET /api/rooms', async () => {
+    const date = '2030-12-29';
+    const createRes = await api('/api/bookings', {
+      method: 'POST',
+      body: JSON.stringify({
+        roomId: 3,
+        owner: 'Nam',
+        title: 'Lịch kiểm tra màn phòng họp',
+        date,
+        startTime: '10:00',
+        endTime: '11:00',
+      }),
+    });
+    assert.equal(createRes.status, 201);
+
+    const listRes = await api('/api/bookings?owner=Nam');
+    const created = listRes.body.find(
+      (b) => b.title === 'Lịch kiểm tra màn phòng họp' && b.date === date,
+    );
+    assert.ok(created);
+
+    const cancelRes = await api(`/api/bookings/${created.id}/cancel`, {
+      method: 'PATCH',
+      body: JSON.stringify({scope: 'single'}),
+    });
+    assert.equal(cancelRes.status, 200);
+
+    const roomsRes = await api(`/api/rooms?date=${date}`);
+    assert.equal(roomsRes.status, 200);
+    const room3 = roomsRes.body.find((r) => r.id === 3);
+    assert.ok(room3);
+    assert.deepEqual(room3.bookedSlots, []);
+  });
+
   it('cancels following occurrences in a weekly series', async () => {
     const seriesRes = await api('/api/bookings', {
       method: 'POST',
