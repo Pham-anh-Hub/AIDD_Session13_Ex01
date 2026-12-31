@@ -96,3 +96,14 @@
   Nếu server tạm thời lỗi hoặc mất kết nối, `response.json()` có thể throw lỗi không được bắt (unhandled promise rejection) và người dùng không nhận được thông báo lỗi rõ ràng trên giao diện.
 - **Đề xuất khắc phục:**
   Kiểm tra `response.ok`, bổ sung `.catch()` để hiển thị thông báo lỗi thân thiện khi không tải được danh sách phòng.
+
+---
+
+## Tự tái hiện phát hiện (Phát hiện 1)
+
+- **Cách tái hiện:** Khởi động server với CSDL tạm (`DB_PATH` riêng), gọi `POST /api/bookings` tạo lịch ngày `2031-03-20` (`09:00–10:00`) -> gọi `PATCH /api/bookings/4/cancel` -> gọi `GET /api/rooms?date=2031-03-20`.
+- **Kết quả quan sát trước khi sửa:** Dù `GET /api/bookings?owner=Nam` đã ghi nhận `status: 'cancelled'`, `GET /api/rooms?date=2031-03-20` vẫn trả về `bookedSlots: [{"startTime":"09:00","endTime":"10:00"}]` thay vì `[]`.
+- **Bằng chứng & xác minh sau sửa:**
+  - Log tái hiện trước sửa: [reproduce-finding-1.md](../../evidence/reproduce-finding-1.md)
+  - Log test trượt trước sửa (`27 pass / 1 fail`): [test-before-fix.md](../../evidence/test-before-fix.md)
+  - Log toàn bộ test qua sau khi sửa `AND status = 'booked'` (`28/28 pass`): [test-after-fix.txt](../../evidence/test-after-fix.txt)
